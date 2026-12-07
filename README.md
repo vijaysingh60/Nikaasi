@@ -32,3 +32,7 @@ The "Talk to us" form is a dialog built into every page (links with `data-talk`)
 - **Social links**: LinkedIn, Instagram and Facebook links in the footer and About page are `#` until the URLs arrive.
 - **URLs**: the SEO notes in the wireframes specify clean URLs (e.g. `/about`). Most hosts serve `about.html` at `/about` with "clean URLs" enabled; also point the host's 404 page at `404.html`.
 - **Fonts**: Jost, IBM Plex Sans and IBM Plex Mono load from Google Fonts.
+
+## Nikaasi Live (client progress links)
+
+`admin.html` (team login) and `track.html` (client links) are part of this site. They need a free Supabase database before they work with real data: follow **LIVE-SETUP.md**. Until then, `track.html#demo` and `track.html#demo-rollout` show example links.

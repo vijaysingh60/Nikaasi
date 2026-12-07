@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team admin | Nikaasi Live</title>
+<meta name="claude:search" content="Nikaasi Live team admin: the logged-in page where Nikaasi's team creates projects, gets each client's private tracking link, updates stages and dates, uploads site photos from a phone, and adds pending items and documents. Navy and gold dashboard.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0B1B34">
+<link rel="icon" href="img/mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/live.css">
+</head>
+<body class="ad ad-body">
+
+<!-- sign in -->
+<div class="ad-login" id="v-login" hidden>
+<form id="f-login" novalidate>
+<img src="img/logo-ventures.svg" alt="Nikaasi Ventures">
+<h1>Nikaasi Live team sign in</h1>
+<label>Email<input type="email" name="email" autocomplete="username" required></label>
+<label>Password<input type="password" name="password" autocomplete="current-password" required></label>
+<p class="note-err" id="login-err" role="alert"></p>
+<button class="b" type="submit">Sign in</button>
+</form>
+</div>
+
+<!-- not configured -->
+<div class="ad-login" id="v-setup" hidden>
+<form onsubmit="return false"><img src="img/logo-ventures.svg" alt="Nikaasi Ventures"><h1>Connect the database first</h1>
+<p class="ad-sub" style="margin:0">Nikaasi Live is not connected to Supabase yet. Follow the steps in <b>LIVE-SETUP.md</b>, then add the project URL and anon key to <b>js/live-config.js</b>.</p>
+<a class="b o" href="track.html#demo">See an example client link</a></form>
+</div>
+
+<!-- app -->
+<div id="v-app" hidden>
+<header class="ad-top"><b><img src="img/mark.svg" alt="">Nikaasi Live <small>Team</small></b>
+<div class="who"><span id="who"></span><button type="button" id="b-out">Sign out</button></div></header>
+<div class="ad-wrap" id="wrap">
+<aside class="ad-side">
+<div class="ad-row"><button class="b g" type="button" id="b-new" style="flex:1">+ New project</button><button class="b o" type="button" id="b-clients">Clients</button></div>
+<input type="search" id="q" placeholder="Search projects" aria-label="Search projects">
+<label class="ad-row" style="flex-direction:row;font-weight:400;font-size:13px;color:var(--mute)"><input type="checkbox" id="show-arch" style="width:18px;min-height:0;height:18px"> Show handed over and archived</label>
+<div class="ad-list" id="list"></div>
+</aside>
+<main class="ad-main" id="main"><p class="ad-empty">Choose a project on the left, or create a new one.</p></main>
+</div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="js/vendor/supabase.js"></script>
+<script src="js/live-config.js"></script>
+<script src="js/live-core.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>
