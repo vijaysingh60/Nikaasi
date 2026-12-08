@@ -74,7 +74,7 @@
       photos: [
         { path: 'img/fitout-work.jpg', note: 'Ceiling framing finished in the main sales area. Conduits laid ahead of boarding.', taken_at: at(0, 18, 12) },
         { path: 'img/shell-space.jpg', note: 'Partition lines marked out to the approved layout.', taken_at: at(0, 11, 30) },
-        { path: 'img/carpenter.jpg', note: 'Display unit tops sanded at the workshop, ready for polish.', taken_at: at(-1, 17, 45) }
+        { path: 'img/carpenter-in.jpg', note: 'Display unit tops sanded at the workshop, ready for polish.', taken_at: at(-1, 17, 45) }
       ],
       pending: [
         { side: 'client', title: 'Approve the floor tile sample', due_date: addDays(2) },
