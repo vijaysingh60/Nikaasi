@@ -275,3 +275,22 @@ body.modal-open{overflow:hidden}
 .lv-mini{width:min(210px,72%)}
 @media (max-width:900px){.lv-phone{height:560px}}
 @media (max-width:600px){.lv-pair{flex-direction:column;align-items:center}.lv-phone{width:290px}}
+
+/* North India map (About page) */
+.nmap{border:1px solid #22324F}
+.nm-pulse{transform-box:fill-box;transform-origin:center;animation:nmp 2.4s ease-out infinite}
+@keyframes nmp{0%{transform:scale(.7);opacity:.9}100%{transform:scale(3.2);opacity:0}}
+.nmap{position:relative}
+.nm-n{position:absolute;top:14px;right:14px;width:34px;height:34px;border:1px solid #3D5078;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-direction:column}
+.nm-n span{position:absolute;top:-17px;font:500 10px 'IBM Plex Sans',sans-serif;color:#8D9AB5}
+.nm-n i{width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:14px solid #DCC79B;margin-top:-4px}
+.nm-legend{position:absolute;left:14px;bottom:30px;display:flex;flex-wrap:wrap;gap:6px 14px;font:12px 'IBM Plex Sans',sans-serif;color:#C3CAD6;background:rgba(11,27,52,.78);padding:8px 12px;max-width:calc(100% - 28px)}
+.nm-legend span{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.nm-legend b{display:inline-block;width:10px;height:10px;border-radius:50%}
+.nm-legend .o{background:#DCC79B}.nm-legend .c{border:1.5px solid #E4E8EF;background:#0B1B34}.nm-legend .s{border-radius:0;background:#22355C;border:1px solid #3D5078}
+.nm-credit{position:absolute;right:10px;bottom:8px;left:14px;text-align:right;font:10px 'IBM Plex Sans',sans-serif;color:#6F7F9E}
+@media (max-width:600px){
+ .map.nmap{height:360px!important}
+ .nm-legend{font-size:11px;bottom:34px;left:10px;gap:4px 10px;padding:6px 9px}
+ .nm-credit{font-size:9px;left:10px;right:8px}
+}
