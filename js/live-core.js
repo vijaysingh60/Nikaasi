@@ -41,9 +41,9 @@
   /* ---------- example data, shown at track.html#demo and #demo-rollout ---------- */
   function demo(token) {
     var stages = [
-      ['Site survey', -36, -36], ['Drawings approved', -28, -26], ['Quote approved', -24, -24],
-      ['Material and production', -18, -17], ['Civil work', 10, null], ['Fixtures and furniture', 23, null],
-      ['Signage', 29, null], ['MEP', 35, null], ['Quality check', 42, null], ['Handover', 45, null]
+      ['Site visit', -36, -36], ['Design & drawings', -28, -26], ['Quote & schedule', -24, -24],
+      ['Approvals', -18, -17], ['Civil work', 10, null], ['Production', 23, null],
+      ['Quality check', 29, null], ['MEP', 35, null], ['Installation & snags', 42, null], ['Handover', 45, null]
     ];
     var now = new Date();
     var at = function (dayOffset, h, m) { var t = new Date(now.getFullYear(), now.getMonth(), now.getDate() + dayOffset, h, m); return t.toISOString(); };
@@ -59,9 +59,9 @@
           { project: 'Jaipur, C-Scheme', title: 'Confirm site access dates', due_date: addDays(6) }
         ],
         projects: [
-          proj('demo-noida', 'Noida, Sector 18', 'Shop 22, Sector 18 market, Noida', 20, 8, 'Quality check'),
+          proj('demo-noida', 'Noida, Sector 18', 'Shop 22, Sector 18 market, Noida', 20, 8, 'Installation & snags'),
           proj('demo', 'Gurugram, Sector 29', 'Unit G-14, Sector 29, Gurugram', 45, 4, 'Civil work'),
-          proj('demo-jaipur', 'Jaipur, C-Scheme', 'C-Scheme, Jaipur', 68, 2, 'Quote approved'),
+          proj('demo-jaipur', 'Jaipur, C-Scheme', 'C-Scheme, Jaipur', 68, 2, 'Quote & schedule'),
           proj('demo-chd', 'Chandigarh, Sector 17', 'SCO 41, Sector 17, Chandigarh', -8, 10, null)
         ]
       };

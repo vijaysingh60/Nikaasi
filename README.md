@@ -6,21 +6,17 @@ Static, hand-coded site built from the approved wireframes ("Nikaasi Ventures we
 
 | File | Page |
 |---|---|
-| index.html | Home |
+| index.html | Home: everything for Nikaasi Retail on one scrolling page (12 sections, with animations) |
+| nikaasi-medtech.html | Nikaasi MedTech: lead-free radiation protection, launching 2027 |
 | about.html | About |
-| nikaasi-retail.html | Nikaasi Retail overview |
-| retail-showrooms.html | Retail & Showrooms |
-| offices-coworking.html | Offices & Co-working |
-| healthcare-spaces.html | Healthcare Spaces |
-| nikaasi-medtech.html | Nikaasi MedTech (coming soon) |
-| insights.html | Insights |
-| store-launch-checklist.html | Sample blog post |
-| partner-with-us.html | Partner with us |
 | contact.html | Contact |
+| partner-with-us.html | Partner with us (linked from the footer) |
 | privacy-policy.html | Privacy policy (have a lawyer check it before launch) |
 | thank-you.html | Form thank-you page (noindex) |
 | 404.html | Not-found page (noindex) |
-| projects.html, project-detail.html | Hidden at launch: noindex, not in the menu or sitemap |
+| nikaasi-retail.html, retail-showrooms.html, offices-coworking.html, healthcare-spaces.html, insights.html, store-launch-checklist.html, projects.html, project-detail.html | Not needed for now: each forwards to the home page (noindex) |
+
+WhatsApp: +91 99105 95009. Calls: +91 96500 76502.
 
 The "Talk to us" form is a dialog built into every page (links with `data-talk`). Without JavaScript those links fall back to contact.html.
 

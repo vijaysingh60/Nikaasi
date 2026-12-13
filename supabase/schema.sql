@@ -93,9 +93,9 @@ begin
   insert into public.stages (project_id, position, name)
   select new.id, s.pos, s.name
   from (values
-    (1, 'Site survey'), (2, 'Drawings approved'), (3, 'Quote approved'),
-    (4, 'Material and production'), (5, 'Civil work'), (6, 'Fixtures and furniture'),
-    (7, 'Signage'), (8, 'MEP'), (9, 'Quality check'), (10, 'Handover')
+    (1, 'Site visit'), (2, 'Design & drawings'), (3, 'Quote & schedule'),
+    (4, 'Approvals'), (5, 'Civil work'), (6, 'Production'),
+    (7, 'Quality check'), (8, 'MEP'), (9, 'Installation & snags'), (10, 'Handover')
   ) as s(pos, name);
   return new;
 end $$;
