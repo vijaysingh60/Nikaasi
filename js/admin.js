@@ -5,8 +5,8 @@
   var NL = window.NL, sb = NL.sb, esc = NL.esc;
   var BUCKET = (NL.cfg && NL.cfg.BUCKET) || 'live';
   var $ = function (id) { return document.getElementById(id); };
-  var S = { projects: [], clients: [], cur: null, tab: 'details', user: null };
-  var TABS = [['details', 'Details'], ['stages', 'Stages'], ['photos', 'Photos'], ['pending', 'Pending'], ['docs', 'Documents'], ['share', 'Link']];
+  var S = { projects: [], clients: [], cur: null, tab: 'details', user: null, userName: '', newCounts: {} };
+  var TABS = [['details', 'Details'], ['stages', 'Stages'], ['photos', 'Photos'], ['pending', 'Pending'], ['docs', 'Documents'], ['comments', 'Comments'], ['share', 'Link']];
 
   /* ---------- small helpers ---------- */
   function show(id) { ['v-login', 'v-setup', 'v-app'].forEach(function (v) { $(v).hidden = v !== id; }); }
@@ -62,7 +62,8 @@
         sb.auth.signOut(); show('v-login');
         $('login-err').textContent = 'This login is not on the Nikaasi team list. Ask an admin to add you.'; return;
       }
-      S.user = user; $('who').textContent = r.data.name || user.email; show('v-app'); refresh();
+      S.user = user; S.userName = r.data.name || 'Nikaasi team'; $('who').textContent = r.data.name || user.email; show('v-app'); refresh();
+      setInterval(function () { loadCounts(); }, 60000);
       processQueue();
     });
   }
@@ -76,6 +77,8 @@
     ]).then(function (rs) {
       if (rs[0].error) throw rs[0].error;
       S.projects = rs[0].data || []; S.clients = rs[1].data || [];
+      return loadCounts(true);
+    }).then(function () {
       renderList();
       if (keepOpen && S.cur) renderMain();
     }).catch(fail);
@@ -90,7 +93,8 @@
     });
     $('list').innerHTML = items.length ? items.map(function (p) {
       var c = S.clients.find(function (x) { return x.id === p.client_id; }), v = pct(p);
-      return '<button type="button" class="ad-item' + (p.id === S.cur ? ' on' : '') + '" data-open="' + p.id + '"><b>' + esc(p.name) + '</b>' +
+      var nc = S.newCounts[p.id] || 0;
+      return '<button type="button" class="ad-item' + (p.id === S.cur ? ' on' : '') + '" data-open="' + p.id + '"><b>' + esc(p.name) + (nc ? '<span class="ad-badge" title="New client comments">' + nc + '</span>' : '') + '</b>' +
         '<small>' + esc([c && c.name, p.handover_date && 'Handover ' + NL.fmtShort(p.handover_date)].filter(Boolean).join(' · ') || (p.address || '')) + (p.archived ? ' · archived' : '') + '</small>' +
         '<div class="bar' + (v === 100 ? ' full' : '') + '"><i style="width:' + v + '%"></i></div></button>';
     }).join('') : '<p class="ad-empty" style="padding:12px 4px">No projects yet.</p>';
@@ -187,8 +191,8 @@
   function renderMain() {
     var p = project(); if (!p) return;
     $('main').innerHTML = backBtn() + '<h1 class="ad-h">' + esc(p.name) + '</h1><p class="ad-sub">' + esc(p.address || '') + (p.archived ? ' · archived' : '') + '</p>' +
-      '<div class="ad-tabs" role="tablist">' + TABS.map(function (t) { return '<button type="button" role="tab" aria-selected="' + (S.tab === t[0]) + '" class="' + (S.tab === t[0] ? 'on' : '') + '" data-tab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div><div id="pane"></div>';
-    ({ details: tabDetails, stages: tabStages, photos: tabPhotos, pending: tabPending, docs: tabDocs, share: tabShare })[S.tab](p);
+      '<div class="ad-tabs" role="tablist">' + TABS.map(function (t) { return '<button type="button" role="tab" aria-selected="' + (S.tab === t[0]) + '" class="' + (S.tab === t[0] ? 'on' : '') + '" data-tab="' + t[0] + '">' + t[1] + (t[0] === 'comments' && S.newCounts[p.id] ? '<span class="ad-badge">' + S.newCounts[p.id] + '</span>' : '') + '</button>'; }).join('') + '</div><div id="pane"></div>';
+    ({ details: tabDetails, stages: tabStages, photos: tabPhotos, pending: tabPending, docs: tabDocs, comments: tabComments, share: tabShare })[S.tab](p);
   }
   $('main').addEventListener('click', function (e) { var t = e.target.closest('[data-tab]'); if (t) { S.tab = t.dataset.tab; renderMain(); } });
 
@@ -441,6 +445,121 @@
         if (r.error) return fail(r.error); sb.storage.from(BUCKET).remove([b.dataset.path]); toast('Document deleted'); var p = project(); if (p) loadDocs(p);
       });
     });
+  });
+
+  /* ---------- client comments ---------- */
+  function loadCounts(quiet) {
+    return sb.from('comments').select('project_id').eq('status', 'new').eq('from_team', false).eq('hidden', false).then(function (r) {
+      if (r.error) { if (!quiet) fail(r.error); return; }
+      var before = JSON.stringify(S.newCounts);
+      S.newCounts = {};
+      (r.data || []).forEach(function (c) { S.newCounts[c.project_id] = (S.newCounts[c.project_id] || 0) + 1; });
+      var total = Object.keys(S.newCounts).reduce(function (a, k) { return a + S.newCounts[k]; }, 0);
+      $('inbox-n').innerHTML = total ? '<span class="ad-badge">' + total + '</span>' : '';
+      if (!quiet && before !== JSON.stringify(S.newCounts)) renderList();
+    });
+  }
+  function cmHtml(c, isReply) {
+    return '<div class="cm' + (c.from_team ? ' team' : '') + (isReply ? ' reply' : '') + '">' +
+      '<div class="cm-h"><b>' + esc(c.author_name) + '</b>' + (c.from_team ? '<span class="cm-badge">Nikaasi</span>' : '') +
+      (c.hidden ? '<span class="tag">Hidden</span>' : '') + '<time>' + esc(NL.when(c.created_at)) + '</time></div>' +
+      (c.about && !isReply ? '<div class="cm-ab">About: ' + esc(c.about) + '</div>' : '') +
+      '<p>' + esc(c.body) + '</p></div>';
+  }
+  function threadHtml(t, replies, withProject) {
+    var pr = withProject && S.projects.find(function (p) { return p.id === t.project_id; });
+    var isNew = !t.from_team && t.status === 'new' && !t.hidden;
+    return '<div class="ad-cmt' + (isNew ? ' new' : '') + (t.hidden ? ' hid' : '') + '">' +
+      (pr ? '<div class="ad-cmt-p">' + esc(pr.name) + ' · <button type="button" data-open-cm="' + pr.id + '">Open project</button></div>' : '') +
+      cmHtml(t) + replies.map(function (r) { return cmHtml(r, true); }).join('') +
+      '<form data-reply="' + t.id + '" data-pid="' + t.project_id + '" novalidate><textarea name="body" maxlength="1000" placeholder="Reply' + (t.from_team ? '' : ' to ' + esc(t.author_name)) + '" aria-label="Reply"></textarea>' +
+      '<button class="b s" type="submit">Reply</button></form>' +
+      '<div class="ad-cmt-act">' +
+      (t.from_team ? '' : '<button class="b o s" type="button" data-cm-status="' + t.id + '" data-to="' + (t.status === 'new' ? 'handled' : 'new') + '">' + (t.status === 'new' ? 'Mark as handled' : 'Mark as new') + '</button>') +
+      '<button class="b x s" type="button" data-cm-hide="' + t.id + '" data-to="' + (t.hidden ? '0' : '1') + '">' + (t.hidden ? 'Show on the link again' : 'Hide from the link') + '</button>' +
+      '</div></div>';
+  }
+  function threadsFrom(rows, withProject) {
+    var tops = rows.filter(function (c) { return !c.reply_to; });
+    return tops.map(function (t) { return threadHtml(t, rows.filter(function (r) { return r.reply_to === t.id; }), withProject); }).join('');
+  }
+  function tabComments(p) {
+    $('pane').innerHTML = '<div id="cm-pane"><p class="ad-empty">Loading comments…</p></div>' +
+      '<form class="ad-card" id="f-cm-new" novalidate><span class="eye">Write to the client</span>' +
+      '<p class="ad-sub" style="margin:6px 0 10px">Shows on their link as a message from ' + esc(S.userName) + '. For anything urgent, also WhatsApp them.</p>' +
+      '<div class="ad-row"><textarea name="body" maxlength="1000" style="flex:1 1 260px;min-height:64px" aria-label="Message to the client"></textarea><button class="b" type="submit">Post</button></div></form>' +
+      '<p class="ad-sub">Clients see every comment and reply that is not hidden. Hidden comments stay here for the team.</p>';
+    $('f-cm-new').addEventListener('submit', function (e) {
+      e.preventDefault(); var body = val(e.target, 'body'); if (!body) return;
+      sb.from('comments').insert({ project_id: p.id, from_team: true, author_name: S.userName, body: body, status: 'handled' }).then(function (r) {
+        if (r.error) return fail(r.error); e.target.reset(); toast('Posted to the client link'); loadComments(p);
+      });
+    });
+    loadComments(p);
+  }
+  function loadComments(p) {
+    sb.from('comments').select('*').eq('project_id', p.id).order('created_at', { ascending: false }).then(function (r) {
+      var box = $('cm-pane'); if (!box) return;
+      if (r.error) return fail(r.error);
+      var rows = (r.data || []).slice().reverse();
+      // newest threads first, replies oldest first
+      var tops = rows.filter(function (c) { return !c.reply_to; }).reverse();
+      box.innerHTML = tops.length ? tops.map(function (t) { return threadHtml(t, rows.filter(function (x) { return x.reply_to === t.id; }), false); }).join('')
+        : '<div class="ad-card"><p class="ad-empty">No comments on this project yet.</p></div>';
+    });
+  }
+  function renderInbox() {
+    $('wrap').classList.add('editing');
+    $('main').innerHTML = backBtn() + '<h1 class="ad-h">Client comments</h1><p class="ad-sub">New comments from client links, newest first. Replying marks a comment as handled.</p><div id="cm-pane"><p class="ad-empty">Loading…</p></div>';
+    loadInbox();
+  }
+  function loadInbox() {
+    sb.from('comments').select('*').eq('status', 'new').eq('from_team', false).eq('hidden', false).is('reply_to', null)
+      .order('created_at', { ascending: false }).limit(100).then(function (r) {
+        var box = $('cm-pane'); if (!box) return;
+        if (r.error) return fail(r.error);
+        box.innerHTML = r.data.length ? r.data.map(function (t) { return threadHtml(t, [], true); }).join('')
+          : '<div class="ad-card"><p class="ad-empty">No new comments. Everything is handled.</p></div>';
+      });
+  }
+  function afterCommentChange() {
+    loadCounts().then(function () {
+      if (S.cur && S.tab === 'comments') { var p = project(); if (p) { renderMain(); } }
+      else if ($('cm-pane')) loadInbox();
+    });
+  }
+  $('b-inbox').addEventListener('click', function () { S.cur = null; renderList(); renderInbox(); });
+  $('main').addEventListener('submit', function (e) {
+    var f = e.target.closest('[data-reply]'); if (!f) return;
+    e.preventDefault(); var body = val(f, 'body'); if (!body) return;
+    var btn = f.querySelector('button'); btn.disabled = true;
+    sb.from('comments').insert({ project_id: f.dataset.pid, reply_to: f.dataset.reply, from_team: true, author_name: S.userName, body: body, status: 'handled' }).then(function (r) {
+      if (r.error) throw r.error;
+      return sb.from('comments').update({ status: 'handled' }).eq('id', f.dataset.reply);
+    }).then(function (r) {
+      if (r && r.error) throw r.error;
+      toast('Reply posted to the client link'); afterCommentChange();
+    }).catch(function (err) { btn.disabled = false; fail(err); });
+  });
+  $('main').addEventListener('click', function (e) {
+    var o = e.target.closest('[data-open-cm]'); if (o) { openProject(o.dataset.openCm, 'comments'); return; }
+    var st = e.target.closest('[data-cm-status]');
+    if (st) {
+      sb.from('comments').update({ status: st.dataset.to }).eq('id', st.dataset.cmStatus).then(function (r) {
+        if (r.error) return fail(r.error); toast(st.dataset.to === 'handled' ? 'Marked as handled' : 'Marked as new'); afterCommentChange();
+      });
+      return;
+    }
+    var hd = e.target.closest('[data-cm-hide]');
+    if (hd) {
+      var hide = hd.dataset.to === '1';
+      var go = function () {
+        sb.from('comments').update({ hidden: hide }).eq('id', hd.dataset.cmHide).then(function (r) {
+          if (r.error) return fail(r.error); toast(hide ? 'Hidden from the client link' : 'Shown on the client link again'); afterCommentChange();
+        });
+      };
+      if (hide) confirmClick(hd, 'Tap again to hide', go); else go();
+    }
   });
 
   /* ---------- link ---------- */

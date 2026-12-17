@@ -54,11 +54,13 @@ Deploy the site as usual. Then sign in at `/admin.html`.
 4. **Photos**: take or choose photos on the phone at site, add one line for the client, press Upload. Photos are resized on the phone first. If the network drops, they wait in a queue on that phone and upload by themselves when it comes back (keep the page open, or open it again later).
 5. **Pending**: what you are waiting for from the client, and what is pending from Nikaasi. Tick an item when it is done and it leaves the client's link.
 6. **Documents**: approved drawings, the schedule, the handover report.
-7. **Make a new link** switches off the old one at once (use it if a link was forwarded by mistake). **Archive** hides a finished project and turns its link off.
+7. **Comments**: clients can leave a comment or remark on their link, on the whole project, on a photo or on a "Waiting on you" item. New ones show as a red count on the project and under **Client comments**. Reply there (the reply appears on the client's link and marks the comment as handled), mark it handled without replying, or hide it from the link. The **Comments** tab also lets you post a message to the client. You are not notified on your phone, so check the admin page daily.
+8. **Make a new link** switches off the old one at once (use it if a link was forwarded by mistake). **Archive** hides a finished project and turns its link off.
 
 ## Privacy, in short
 
-- Clients never log in and never touch the tables. Their link asks the database for one project (or one client's stores) by its 32-character code and gets back only what the link displays.
+- Clients never log in and never touch the tables. The only thing a link can add is a comment, through one checked function: it needs a valid link, limits names to 60 and comments to 1,000 characters, and refuses more than 10 comments in 10 minutes (60 a day) on one project. Anyone with the link can comment, including people the client forwards it to.
+- A link asks the database for one project (or one client's stores) by its 32-character code and gets back only what the link displays.
 - Prices, rates and vendor names are not stored anywhere in Nikaasi Live. Keep them out of notes, pending items and documents, because everything in those is shown to the client.
 - Photos and documents open only by their exact, unguessable address; the bucket cannot be listed.
 - Both pages are marked noindex and blocked in `robots.txt`, so search engines do not list them.

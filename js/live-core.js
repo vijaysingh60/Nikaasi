@@ -72,16 +72,24 @@
                  done: 4, total: 10, current: 'Civil work', updated_at: at(0, 18, 40), pm_name: 'Karan Mehta', pm_phone: '+91 96500 76502' },
       stages: stages.map(function (s) { return { name: s[0], planned: addDays(s[1]), actual: s[2] == null ? null : addDays(s[2]) }; }),
       photos: [
-        { path: 'img/fitout-work.jpg', note: 'Ceiling framing finished in the main sales area. Conduits laid ahead of boarding.', taken_at: at(0, 18, 12) },
-        { path: 'img/shell-space.jpg', note: 'Partition lines marked out to the approved layout.', taken_at: at(0, 11, 30) },
-        { path: 'img/carpenter-in.jpg', note: 'Display unit tops sanded at the workshop, ready for polish.', taken_at: at(-1, 17, 45) }
+        { id: 'ph1', path: 'img/fitout-work.jpg', note: 'Ceiling framing finished in the main sales area. Conduits laid ahead of boarding.', taken_at: at(0, 18, 12) },
+        { id: 'ph2', path: 'img/shell-space.jpg', note: 'Partition lines marked out to the approved layout.', taken_at: at(0, 11, 30) },
+        { id: 'ph3', path: 'img/carpenter-in.jpg', note: 'Display unit tops sanded at the workshop, ready for polish.', taken_at: at(-1, 17, 45) }
       ],
       pending: [
-        { side: 'client', title: 'Approve the floor tile sample', due_date: addDays(2) },
-        { side: 'client', title: 'Confirm the fascia signage text', due_date: addDays(4) },
-        { side: 'client', title: 'Second milestone payment', due_date: addDays(7) },
-        { side: 'us', title: 'Revised MEP drawing', due_date: addDays(3) },
-        { side: 'us', title: 'Fixture shop drawings', due_date: addDays(6) }
+        { id: 'pd1', side: 'client', title: 'Approve the floor tile sample', due_date: addDays(2) },
+        { id: 'pd2', side: 'client', title: 'Confirm the fascia signage text', due_date: addDays(4) },
+        { id: 'pd3', side: 'client', title: 'Second milestone payment', due_date: addDays(7) },
+        { id: 'pd4', side: 'us', title: 'Revised MEP drawing', due_date: addDays(3) },
+        { id: 'pd5', side: 'us', title: 'Fixture shop drawings', due_date: addDays(6) }
+      ],
+      comments: [
+        { id: 'c1', reply_to: null, photo_id: 'ph3', pending_id: null, about: 'Display unit tops sanded at the workshop, ready for polish.', from_team: false,
+          author_name: 'Riya (store manager)', body: 'Can the display tops be a shade lighter than the sample? The store lighting is warm.', created_at: at(-1, 19, 5) },
+        { id: 'c2', reply_to: 'c1', photo_id: null, pending_id: null, about: null, from_team: true,
+          author_name: 'Karan Mehta', body: 'Yes. The workshop will polish one top a shade lighter and we will share a photo tomorrow before doing the rest.', created_at: at(-1, 20, 15) },
+        { id: 'c3', reply_to: null, photo_id: null, pending_id: null, about: null, from_team: false,
+          author_name: 'Riya (store manager)', body: 'Mall fit-out team says no drilling after 10 pm this week.', created_at: at(0, 10, 20) }
       ],
       documents: [
         { title: 'Approved layout drawing', path: '' },
@@ -102,8 +110,21 @@
     });
   }
 
+  // a client's comment or remark (project links only)
+  function addComment(token, name, body, photoId, pendingId) {
+    if (/^demo/.test(token)) {
+      return Promise.resolve({ id: 'demo-' + Date.now(), reply_to: null, photo_id: photoId || null, pending_id: photoId ? null : (pendingId || null),
+        about: null, from_team: false, author_name: name, body: body, created_at: new Date().toISOString(), demo: true });
+    }
+    if (!sb) return Promise.reject(new Error('not-configured'));
+    return sb.rpc('add_comment', { p_token: token, p_name: name, p_body: body, p_photo: photoId || null, p_pending: pendingId || null }).then(function (r) {
+      if (r.error) throw r.error;
+      return r.data;
+    });
+  }
+
   window.NL = {
     sb: sb, configured: configured, cfg: cfg, esc: esc, fmtShort: fmtShort, fmtLong: fmtLong, daysLeft: daysLeft,
-    when: when, fileUrl: fileUrl, phoneDigits: phoneDigits, getTracking: getTracking, addDays: addDays, isoLocal: isoLocal
+    when: when, fileUrl: fileUrl, phoneDigits: phoneDigits, getTracking: getTracking, addComment: addComment, addDays: addDays, isoLocal: isoLocal
   };
 })();

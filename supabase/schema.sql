@@ -7,6 +7,8 @@
 --    public.admins can read or change anything.
 --  * Clients never query tables. Their link calls get_tracking(token), which returns
 --    only that project (or that client's stores) and only the fields shown on the link.
+--  * Clients can add comments only through add_comment(token, ...), which checks the link,
+--    the length and how often comments arrive. They cannot edit, delete or read anything else.
 --  * Nothing about prices, rates or vendors is stored here at all.
 
 create extension if not exists pgcrypto;
@@ -148,6 +150,74 @@ begin
   end loop;
 end $$;
 
+-- ---------- client comments ----------
+-- Clients write through add_comment(token, ...) only; they never touch the table.
+-- The team reads, replies, marks handled or hides through the admin page (team-only rules).
+create table if not exists public.comments (
+  id uuid primary key default gen_random_uuid(),
+  project_id uuid not null references public.projects(id) on delete cascade,
+  reply_to uuid references public.comments(id) on delete cascade,
+  photo_id uuid references public.photos(id) on delete set null,
+  pending_id uuid references public.pending_items(id) on delete set null,
+  about text,                                   -- what it was about, kept even if the photo or item is removed
+  from_team boolean not null default false,
+  author_name text not null check (char_length(author_name) between 1 and 60),
+  body text not null check (char_length(body) between 1 and 1000),
+  status text not null default 'new' check (status in ('new', 'handled')),
+  hidden boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index if not exists comments_project_idx on public.comments (project_id, created_at);
+create index if not exists comments_new_idx on public.comments (project_id) where status = 'new' and not from_team and not hidden;
+
+alter table public.comments enable row level security;
+drop policy if exists team_all on public.comments;
+create policy team_all on public.comments for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+create or replace function public.add_comment(p_token text, p_name text, p_body text,
+                                              p_photo uuid default null, p_pending uuid default null)
+returns jsonb
+language plpgsql volatile security definer set search_path = public as $$
+declare
+  p public.projects;
+  v_name text := btrim(coalesce(p_name, ''));
+  v_body text := btrim(coalesce(p_body, ''));
+  v_about text;
+  c public.comments;
+begin
+  if p_token is null or length(p_token) < 16 then raise exception 'link-not-found' using errcode = 'P0001'; end if;
+  select * into p from public.projects where token = p_token and not archived;
+  if not found then raise exception 'link-not-found' using errcode = 'P0001'; end if;
+
+  if char_length(v_name) < 1 or char_length(v_name) > 60 then raise exception 'name-invalid' using errcode = 'P0001'; end if;
+  if char_length(v_body) < 1 or char_length(v_body) > 1000 then raise exception 'comment-invalid' using errcode = 'P0001'; end if;
+
+  -- a forwarded link cannot be used to flood the page
+  if (select count(*) from public.comments where project_id = p.id and not from_team and created_at > now() - interval '10 minutes') >= 10
+     or (select count(*) from public.comments where project_id = p.id and not from_team and created_at > now() - interval '1 day') >= 60 then
+    raise exception 'too-many' using errcode = 'P0001';
+  end if;
+
+  if p_photo is not null then
+    select coalesce(nullif(note, ''), 'Site photo') into v_about from public.photos where id = p_photo and project_id = p.id;
+    if not found then p_photo := null; v_about := null; end if;
+  end if;
+  if p_pending is not null then
+    select title into v_about from public.pending_items where id = p_pending and project_id = p.id;
+    if not found then p_pending := null; v_about := null; end if;
+  end if;
+
+  insert into public.comments (project_id, photo_id, pending_id, about, author_name, body)
+  values (p.id, p_photo, case when p_photo is null then p_pending end, v_about, v_name, v_body)
+  returning * into c;
+
+  return jsonb_build_object('id', c.id, 'reply_to', null, 'photo_id', c.photo_id, 'pending_id', c.pending_id, 'about', c.about,
+                            'from_team', false, 'author_name', c.author_name, 'body', c.body, 'created_at', c.created_at);
+end $$;
+
+revoke all on function public.add_comment(text, text, text, uuid, uuid) from public;
+grant execute on function public.add_comment(text, text, text, uuid, uuid) to anon, authenticated;
+
 -- ---------- what a client link can see ----------
 create or replace function public.project_summary(p public.projects) returns jsonb
 language sql stable security definer set search_path = public as $$
@@ -195,10 +265,17 @@ begin
       'project', public.project_summary(p) || jsonb_build_object('pm_name', p.pm_name, 'pm_phone', p.pm_phone),
       'stages', coalesce((select jsonb_agg(jsonb_build_object('name', name, 'planned', planned_date, 'actual', actual_date) order by position)
                           from public.stages where project_id = p.id), '[]'::jsonb),
-      'photos', coalesce((select jsonb_agg(jsonb_build_object('path', path, 'note', note, 'taken_at', taken_at) order by taken_at desc)
+      'photos', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'path', path, 'note', note, 'taken_at', taken_at) order by taken_at desc)
                           from (select * from public.photos where project_id = p.id order by taken_at desc limit 60) ph), '[]'::jsonb),
-      'pending', coalesce((select jsonb_agg(jsonb_build_object('side', side, 'title', title, 'due_date', due_date) order by due_date nulls last)
+      'pending', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'side', side, 'title', title, 'due_date', due_date) order by due_date nulls last)
                            from public.pending_items where project_id = p.id and not done), '[]'::jsonb),
+      'comments', coalesce((select jsonb_agg(jsonb_build_object('id', cm.id, 'reply_to', cm.reply_to, 'photo_id', cm.photo_id, 'pending_id', cm.pending_id,
+                                   'about', cm.about, 'from_team', cm.from_team, 'author_name', cm.author_name, 'body', cm.body, 'created_at', cm.created_at)
+                                   order by cm.created_at)
+                            from (select x.* from public.comments x
+                                  left join public.comments parent on parent.id = x.reply_to
+                                  where x.project_id = p.id and not x.hidden and (parent.id is null or not parent.hidden)
+                                  order by x.created_at desc limit 200) cm), '[]'::jsonb),
       'documents', coalesce((select jsonb_agg(jsonb_build_object('title', title, 'path', path) order by created_at)
                              from public.documents where project_id = p.id), '[]'::jsonb)
     );
