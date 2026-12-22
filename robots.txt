@@ -2,3 +2,5 @@ User-agent: *
 Disallow: /admin.html
 Disallow: /track.html
 Disallow: /thank-you.html
+
+Sitemap: https://nikaasi-nine.vercel.app/sitemap.xml

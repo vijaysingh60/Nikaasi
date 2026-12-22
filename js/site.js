@@ -4,7 +4,12 @@
 
   // Optional: set to a form endpoint (e.g. Formspree, a CRM webhook or your own API) to receive submissions.
   // Leave empty to go straight to the thank-you page (no data is sent anywhere).
-  var FORM_ENDPOINT = '';
+  // Forms are emailed to Nikaasi through FormSubmit (formsubmit.co). The very first submission sends
+  // an activation email to this address; click the link in it once, and every form after that arrives.
+  var FORM_TO = 'info@nikaasiventures.com';
+  var FORM_ENDPOINT = 'https://formsubmit.co/ajax/' + FORM_TO;
+  var SUBJECTS = { home: 'Website enquiry (home page)', retail: 'Nikaasi Retail enquiry', medtech: 'Nikaasi MedTech enquiry',
+    notify: 'Nikaasi MedTech: notify me at launch', contact: 'Website enquiry (contact page)', talk: 'Talk to us (website)', partner: 'Partner with us (website)' };
 
   var page = location.pathname.split('/').pop() || 'index.html';
   var hd = document.querySelector('.site-hd');
@@ -63,6 +68,11 @@
     return 'Please check this field.';
   }
   document.querySelectorAll('form[data-form]').forEach(function (form) {
+    // a hidden field people never see; automated spam fills it in
+    var hp = document.createElement('input');
+    hp.type = 'text'; hp.name = '_honey'; hp.tabIndex = -1; hp.autocomplete = 'off'; hp.setAttribute('aria-hidden', 'true');
+    hp.style.cssText = 'position:absolute;left:-9999px;width:1px;height:1px;opacity:0';
+    form.appendChild(hp);
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       var bad = null;
@@ -81,9 +91,15 @@
       if (btn) { btn.disabled = true; btn.dataset.label = btn.textContent; btn.textContent = 'Sending…'; }
       var next = function () { location.href = 'thank-you.html'; };
       if (!FORM_ENDPOINT) { next(); return; }
-      var data = new FormData(form); data.append('form', form.dataset.form); data.append('page', page);
+      if (hp.value) { next(); return; }
+      var data = new FormData(form);
+      data.delete('_honey');
+      data.append('Form', form.dataset.form); data.append('Page', page);
+      data.append('_subject', SUBJECTS[form.dataset.form] || 'Website form');
+      data.append('_template', 'table'); data.append('_captcha', 'false');
       fetch(FORM_ENDPOINT, { method: 'POST', body: data, headers: { Accept: 'application/json' } })
-        .then(function (r) { if (!r.ok) throw new Error(r.status); next(); })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json().catch(function () { return {}; }); })
+        .then(function (j) { if (j && (j.success === false || j.success === 'false') && !/activat/i.test(j.message || '')) throw new Error(j.message); next(); })
         .catch(function () {
           if (btn) { btn.disabled = false; btn.textContent = btn.dataset.label; }
           var m = form.querySelector('.form-msg');
